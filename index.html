@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BotForge — Multi-User Bot Generator + Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d12;
+    --bg2: #0f1318;
+    --bg3: #151a22;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --accent: #00e5a0;
+    --accent2: #00b8d4;
+    --wa: #25d366;
+    --tg: #229ed9;
+    --danger: #ff4d6d;
+    --warn: #ffa726;
+    --admin: #a855f7;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* SIDEBAR */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 250px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+  }
+  .logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .logo-text span { color: var(--accent); }
+  .logo-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .nav { padding: 12px 10px; flex: 1; }
+  .nav-section { font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; padding: 12px 10px 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+  .nav-item.active { background: rgba(0,229,160,0.1); color: var(--accent); }
+  .nav-icon { width: 20px; text-align: center; font-size: 15px; flex-shrink: 0; }
+  .nav-badge {
+    margin-left: auto; font-size: 10px; font-weight: 600;
+    padding: 2px 7px; border-radius: 20px;
+    background: rgba(0,229,160,0.15); color: var(--accent);
+  }
+  .admin-badge {
+    background: rgba(168,85,247,0.2);
+    color: var(--admin);
+  }
+
+  .sidebar-footer {
+    padding: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .ptero-status {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px;
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background 0.3s;
+    flex-shrink: 0;
+  }
+  .status-dot.connected { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .user-info {
+    padding: 8px 10px;
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+  }
+  .user-name { font-weight: 600; font-size: 12px; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .user-role { font-size: 10px; padding: 2px 6px; border-radius: 10px; background: rgba(0,229,160,0.15); color: var(--accent); }
+  .user-role.admin { background: rgba(168,85,247,0.2); color: var(--admin); }
+  .logout-btn {
+    margin-top: 8px;
+    padding: 6px;
+    background: rgba(255,77,109,0.2);
+    border-radius: var(--radius-sm);
+    text-align: center;
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--danger);
+    transition: all 0.15s;
+  }
+  .logout-btn:hover { background: rgba(255,77,109,0.35); }
+
+  /* MAIN CONTENT */
+  .main {
+    margin-left: 250px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .page-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; }
+  .topbar-actions { display: flex; gap: 10px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text);
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn:hover { background: rgba(255,255,255,0.07); }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+  .btn-primary:hover { background: #00c487; }
+  .btn-danger { background: rgba(255,77,109,0.15); border-color: rgba(255,77,109,0.4); color: var(--danger); }
+  .btn-danger:hover { background: rgba(255,77,109,0.25); }
+  .btn-admin { background: rgba(168,85,247,0.15); border-color: rgba(168,85,247,0.4); color: var(--admin); }
+  .btn-admin:hover { background: rgba(168,85,247,0.25); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  .content { padding: 28px; }
+
+  /* PAGES */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* FORMS */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select, textarea {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,229,160,0.1);
+  }
+
+  /* LOGIN/REGISTER MODAL */
+  .auth-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.9);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .auth-card {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 32px;
+    width: 100%;
+    max-width: 420px;
+  }
+  .auth-tabs { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
+  .auth-tab {
+    padding: 10px 20px;
+    cursor: pointer;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 14px;
+    border-bottom: 2px solid transparent;
+  }
+  .auth-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .auth-form { display: none; }
+  .auth-form.active { display: block; }
+
+  /* MENU/TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; padding: 10px 16px;
+    font-size: 11px; font-weight: 600;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 13px 16px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+  .empty-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+
+  .chip {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    background: var(--bg3);
+    margin: 2px;
+  }
+  .chip-wa { background: rgba(37,211,102,0.15); color: var(--wa); }
+  .chip-tg { background: rgba(34,158,217,0.15); color: var(--tg); }
+  .chip-all { background: rgba(0,229,160,0.1); color: var(--accent); }
+
+  .notif {
+    position: fixed; top: 20px; right: 20px;
+    padding: 12px 18px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 9999;
+    animation: slideIn 0.25s ease;
+    max-width: 320px;
+    border: 1px solid;
+  }
+  .notif.success { background: rgba(0,229,160,0.15); border-color: rgba(0,229,160,0.4); color: var(--accent); }
+  .notif.error { background: rgba(255,77,109,0.15); border-color: rgba(255,77,109,0.4); color: var(--danger); }
+  @keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 28px;
+    width: 100%;
+    max-width: 500px;
+  }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+  .info-box {
+    background: rgba(0,184,212,0.06);
+    border: 1px solid rgba(0,184,212,0.2);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-size: 12px;
+    color: var(--accent2);
+    margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+
+<div class="layout" id="app" style="display:none;">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-text">Bot<span>Forge</span></div>
+      <div class="logo-sub">Multi-User Bot Manager</div>
+    </div>
+    <nav class="nav" id="nav-menu">
+      <!-- Menu akan di-generate dari database -->
+    </nav>
+    <div class="sidebar-footer">
+      <div class="ptero-status" id="ptero-status-bar">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text">Panel belum terhubung</span>
+      </div>
+      <div class="user-info" id="user-info">
+        <div class="user-name" id="user-name-display">Loading...</div>
+        <div class="logout-btn" onclick="logout()">🚪 Logout</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="page-title" id="page-title">Dashboard</div>
+      <div class="topbar-actions">
+        <button class="btn btn-sm" onclick="showPage('pterodactyl')">🦅 Pterodactyl</button>
+        <button class="btn btn-primary btn-sm" onclick="showPage('create')">✚ Buat Bot</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- DASHBOARD PAGE -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-grid" id="stats-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;"></div>
+        <div class="card">
+          <div class="card-title"><span class="icon">📋</span> Bot Terbaru</div>
+          <div id="dash-bot-list"></div>
+        </div>
+      </div>
+
+      <!-- CREATE BOT PAGE -->
+      <div class="page" id="page-create">
+        <div class="bot-types" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
+          <div class="bot-type-card" id="type-wa" onclick="selectBotType('wa')" style="padding:20px;border-radius:12px;border:2px solid var(--border);background:var(--bg3);cursor:pointer;text-align:center;">
+            <div style="font-size:36px;">💬</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;">WhatsApp Bot</div>
+          </div>
+          <div class="bot-type-card" id="type-tg" onclick="selectBotType('tg')" style="padding:20px;border-radius:12px;border:2px solid var(--border);background:var(--bg3);cursor:pointer;text-align:center;">
+            <div style="font-size:36px;">✈️</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;">Telegram Bot</div>
+          </div>
+        </div>
+        <div id="bot-config-area"></div>
+        <button class="btn btn-primary" id="generate-btn" style="display:none;width:100%;padding:12px;" onclick="generateBotCode()">⚡ Generate Kode Bot</button>
+        <div id="code-output" style="display:none;margin-top:20px;"><pre id="code-display" style="background:var(--bg3);padding:20px;border-radius:12px;overflow:auto;font-family:'DM Mono',monospace;font-size:12px;"></pre></div>
+      </div>
+
+      <!-- MY BOTS PAGE -->
+      <div class="page" id="page-mybots">
+        <div class="card">
+          <div class="card-title"><span class="icon">🤖</span> Bot Saya</div>
+          <div id="bots-table-wrap"></div>
+        </div>
+      </div>
+
+      <!-- PTERODACTYL PAGE -->
+      <div class="page" id="page-pterodactyl">
+        <div class="card">
+          <div class="card-title"><span class="icon">🦅</span> Hubungkan Panel Pterodactyl</div>
+          <div class="info-box">📌 Cara: Login ke panel → API Credentials → Create API Key (Client API)</div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label>URL Panel</label>
+            <input type="text" id="ptero-url" placeholder="https://panel.domain.com">
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label>Client API Key</label>
+            <input type="password" id="ptero-key" placeholder="ptlc_xxx">
+          </div>
+          <button class="btn btn-primary" onclick="connectPterodactyl()">🔌 Hubungkan</button>
+        </div>
+        <div id="ptero-servers" style="display:none;" class="card">
+          <div class="card-title"><span class="icon">🖥</span> Server List</div>
+          <div id="server-list"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN MENU PAGE (Only for admin) -->
+      <div class="page" id="page-admin-menu">
+        <div class="card">
+          <div class="card-title"><span class="icon">⚙️</span> Kelola Menu & Perintah</div>
+          <div class="info-box">Prefix default: <strong>.</strong> (titik) - Admin bisa mengubah prefix kapan saja</div>
+          <div class="form-group" style="margin-bottom:16px;">
+            <label>Default Prefix (Global)</label>
+            <input type="text" id="global-prefix" value="." maxlength="3" style="width:80px;">
+            <button class="btn btn-sm btn-primary" onclick="updateGlobalPrefix()" style="margin-top:8px;">Update Prefix</button>
+          </div>
+          <button class="btn btn-primary" onclick="showAddMenuModal()">+ Tambah Menu Baru</button>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="icon">📋</span> Daftar Menu / Perintah</div>
+          <div id="admin-menu-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="icon">👥</span> Kelola User</div>
+          <div id="admin-user-list"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- AUTH OVERLAY -->
+<div class="auth-overlay" id="auth-overlay">
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuthTab('login')">Login</div>
+      <div class="auth-tab" onclick="switchAuthTab('register')">Register</div>
+    </div>
+    <div id="login-form" class="auth-form active">
+      <div class="form-group" style="margin-bottom:16px;">
+        <label>Username</label>
+        <input type="text" id="login-username" placeholder="Username">
+      </div>
+      <div class="form-group" style="margin-bottom:20px;">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="Password">
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="doLogin()">Login</button>
+    </div>
+    <div id="register-form" class="auth-form">
+      <div class="form-group" style="margin-bottom:16px;">
+        <label>Username</label>
+        <input type="text" id="reg-username" placeholder="Username">
+      </div>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label>Password</label>
+        <input type="password" id="reg-password" placeholder="Password">
+      </div>
+      <div class="form-group" style="margin-bottom:20px;">
+        <label>Confirm Password</label>
+        <input type="password" id="reg-confirm" placeholder="Confirm Password">
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="doRegister()">Register</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ADD MENU -->
+<div class="modal-bg" id="add-menu-modal">
+  <div class="modal">
+    <div class="modal-title">➕ Tambah Menu / Perintah</div>
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>Nama Perintah (tanpa prefix)</label>
+      <input type="text" id="menu-cmd" placeholder="contoh: help, ping, sticker">
+    </div>
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>Deskripsi</label>
+      <input type="text" id="menu-desc" placeholder="Deskripsi singkat">
+    </div>
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>Tipe Bot</label>
+      <select id="menu-type">
+        <option value="all">Semua (WA & TG)</option>
+        <option value="wa">WhatsApp Only</option>
+        <option value="tg">Telegram Only</option>
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>Kode JavaScript (opsional, untuk response custom)</label>
+      <textarea id="menu-code" rows="4" placeholder="// Contoh: return 'Halo dunia!'"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeMenuModal()">Batal</button>
+      <button class="btn btn-primary" onclick="addNewMenu()">Tambah</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ DATABASE (localStorage) ============
+let currentUser = null;
+
+function initDatabase() {
+  if (!localStorage.getItem('botforge_users')) {
+    const defaultUsers = [
+      { id: 1, username: 'admin', password: btoa('admin123'), role: 'admin', createdAt: new Date().toISOString() }
+    ];
+    localStorage.setItem('botforge_users', JSON.stringify(defaultUsers));
+  }
+  if (!localStorage.getItem('botforge_menus')) {
+    const defaultMenus = [
+      { id: 1, command: 'help', description: 'Menampilkan daftar perintah', type: 'all', code: 'return "📋 Daftar perintah: " + Object.keys(global.menus).join(", ");' },
+      { id: 2, command: 'ping', description: 'Cek respon bot', type: 'all', code: 'return "🏓 Pong!";' },
+      { id: 3, command: 'info', description: 'Informasi bot', type: 'all', code: 'return "🤖 Bot dibuat dengan BotForge\\nPrefix: " + global.prefix;' }
+    ];
+    localStorage.setItem('botforge_menus', JSON.stringify(defaultMenus));
+  }
+  if (!localStorage.getItem('botforge_config')) {
+    localStorage.setItem('botforge_config', JSON.stringify({ prefix: '.' }));
+  }
+  if (!localStorage.getItem('botforge_bots')) {
+    localStorage.setItem('botforge_bots', JSON.stringify([]));
+  }
+}
+
+function getUsers() { return JSON.parse(localStorage.getItem('botforge_users') || '[]'); }
+function saveUsers(users) { localStorage.setItem('botforge_users', JSON.stringify(users)); }
+function getMenus() { return JSON.parse(localStorage.getItem('botforge_menus') || '[]'); }
+function saveMenus(menus) { localStorage.setItem('botforge_menus', JSON.stringify(menus)); }
+function getConfig() { return JSON.parse(localStorage.getItem('botforge_config') || '{"prefix":"."}'); }
+function saveConfig(config) { localStorage.setItem('botforge_config', JSON.stringify(config)); }
+function getBots() { 
+  const allBots = JSON.parse(localStorage.getItem('botforge_bots') || '[]');
+  if (currentUser && currentUser.role !== 'admin') {
+    return allBots.filter(b => b.userId === currentUser.id);
+  }
+  return allBots;
+}
+function saveBots(bots) { localStorage.setItem('botforge_bots', JSON.stringify(bots)); }
+function addBot(bot) {
+  const bots = JSON.parse(localStorage.getItem('botforge_bots') || '[]');
+  bots.push(bot);
+  localStorage.setItem('botforge_bots', JSON.stringify(bots));
+}
+function deleteBotById(botId) {
+  let bots = JSON.parse(localStorage.getItem('botforge_bots') || '[]');
+  bots = bots.filter(b => b.id !== botId);
+  localStorage.setItem('botforge_bots', JSON.stringify(bots));
+}
+
+// ============ AUTH ============
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+  if (tab === 'login') {
+    document.querySelector('.auth-tab:first-child').classList.add('active');
+    document.getElementById('login-form').classList.add('active');
+  } else {
+    document.querySelector('.auth-tab:last-child').classList.add('active');
+    document.getElementById('register-form').classList.add('active');
+  }
+}
+
+function doLogin() {
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  if (!username || !password) return notify('Isi username dan password!', 'error');
+  
+  const users = getUsers();
+  const user = users.find(u => u.username === username && atob(u.password) === password);
+  if (!user) return notify('Username atau password salah!', 'error');
+  
+  currentUser = { ...user, password: undefined };
+  sessionStorage.setItem('botforge_user', JSON.stringify({ id: user.id, username: user.username, role: user.role }));
+  document.getElementById('auth-overlay').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  initApp();
+  notify(`Selamat datang, ${user.username}!`, 'success');
+}
+
+function doRegister() {
+  const username = document.getElementById('reg-username').value.trim();
+  const password = document.getElementById('reg-password').value;
+  const confirm = document.getElementById('reg-confirm').value;
+  if (!username || !password) return notify('Isi semua field!', 'error');
+  if (password !== confirm) return notify('Password tidak cocok!', 'error');
+  if (password.length < 4) return notify('Password minimal 4 karakter!', 'error');
+  
+  const users = getUsers();
+  if (users.find(u => u.username === username)) return notify('Username sudah ada!', 'error');
+  
+  const newUser = {
+    id: Date.now(),
+    username,
+    password: btoa(password),
+    role: 'user',
+    createdAt: new Date().toISOString()
+  };
+  users.push(newUser);
+  saveUsers(users);
+  notify('Registrasi berhasil! Silakan login.', 'success');
+  switchAuthTab('login');
+  document.getElementById('login-username').value = username;
+}
+
+function logout() {
+  currentUser = null;
+  sessionStorage.removeItem('botforge_user');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-overlay').style.display = 'flex';
+  document.getElementById('login-username').value = '';
+  document.getElementById('login-password').value = '';
+}
+
+// ============ NAVIGATION & MENU ============
+function renderNavigation() {
+  const config = getConfig();
+  const prefix = config.prefix;
+  const menus = getMenus();
+  const navContainer = document.getElementById('nav-menu');
+  const isAdmin = currentUser?.role === 'admin';
+  
+  const defaultNav = `
+    <div class="nav-section">Menu Utama</div>
+    <div class="nav-item" onclick="showPage('dashboard')"><span class="nav-icon">📊</span> Dashboard</div>
+    <div class="nav-item" onclick="showPage('create')"><span class="nav-icon">✚</span> Buat Bot</div>
+    <div class="nav-item" onclick="showPage('mybots')"><span class="nav-icon">🤖</span> Bot Saya</div>
+    <div class="nav-section">Pterodactyl</div>
+    <div class="nav-item" onclick="showPage('pterodactyl')"><span class="nav-icon">🦅</span> Hubungkan Panel</div>
+  `;
+  
+  let menuNav = '';
+  if (menus.length > 0) {
+    menuNav = `<div class="nav-section">📋 Perintah Tersedia (${prefix})</div>`;
+    menus.slice(0, 10).forEach(menu => {
+      menuNav += `<div class="nav-item" onclick="showMenuInfo('${menu.command}')"><span class="nav-icon">⚡</span> ${prefix}${menu.command}</div>`;
+    });
+  }
+  
+  let adminNav = '';
+  if (isAdmin) {
+    adminNav = `<div class="nav-section">Admin</div>
+    <div class="nav-item" onclick="showPage('admin-menu')"><span class="nav-icon">⚙️</span> Kelola Menu</div>`;
+  }
+  
+  navContainer.innerHTML = defaultNav + menuNav + adminNav;
+}
+
+function showMenuInfo(cmd) {
+  const menus = getMenus();
+  const menu = menus.find(m => m.command === cmd);
+  if (menu) {
+    notify(`📌 ${cmd}: ${menu.description}`, 'info');
+  } else {
+    notify(`Perintah ${cmd} tidak ditemukan`, 'error');
+  }
+}
+
+function showPage(pageName) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(`page-${pageName}`).classList.add('active');
+  const titles = { dashboard:'Dashboard', create:'Buat Bot Baru', mybots:'Bot Saya', pterodactyl:'Pterodactyl Panel', 'admin-menu':'Admin Panel' };
+  document.getElementById('page-title').textContent = titles[pageName] || pageName;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  
+  if (pageName === 'dashboard') updateDashboard();
+  if (pageName === 'mybots') renderMyBots();
+  if (pageName === 'admin-menu' && currentUser?.role === 'admin') renderAdminPanel();
+}
+
+// ============ DASHBOARD ============
+function updateDashboard() {
+  const bots = getBots();
+  const statsHtml = `
+    <div class="stat-card"><div class="stat-label">Total Bot</div><div class="stat-value green">${bots.length}</div></div>
+    <div class="stat-card"><div class="stat-label">WhatsApp</div><div class="stat-value" style="color:var(--wa)">${bots.filter(b => b.type === 'wa').length}</div></div>
+    <div class="stat-card"><div class="stat-label">Telegram</div><div class="stat-value" style="color:var(--tg)">${bots.filter(b => b.type === 'tg').length}</div></div>
+    <div class="stat-card"><div class="stat-label">Prefix</div><div class="stat-value" style="color:var(--accent2)">${getConfig().prefix}</div></div>
+  `;
+  document.getElementById('stats-grid').innerHTML = statsHtml;
+  
+  const dashList = document.getElementById('dash-bot-list');
+  if (!bots.length) {
+    dashList.innerHTML = `<div class="empty-state"><div class="empty-icon">🤖</div><div>Belum ada bot. Buat bot baru!</div></div>`;
+  } else {
+    dashList.innerHTML = bots.slice(-5).reverse().map(b => `
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+        <span>${b.type === 'wa' ? '💬' : '✈️'}</span>
+        <div style="flex:1;"><strong>${b.name}</strong><div style="font-size:11px;color:var(--muted);">${new Date(b.createdAt).toLocaleDateString()}</div></div>
+        <span class="chip ${b.type === 'wa' ? 'chip-wa' : 'chip-tg'}">${b.type === 'wa' ? 'WA' : 'TG'}</span>
+      </div>
+    `).join('');
+  }
+}
+
+// ============ CREATE BOT ============
+let selectedBotType = null;
+let generatedCode = '';
+
+function selectBotType(type) {
+  selectedBotType = type;
+  document.getElementById('type-wa').style.borderColor = type === 'wa' ? 'var(--wa)' : 'var(--border)';
+  document.getElementById('type-tg').style.borderColor = type === 'tg' ? 'var(--tg)' : 'var(--border)';
+  
+  const config = getConfig();
+  const prefix = config.prefix;
+  const menus = getMenus();
+  const menuList = menus.filter(m => m.type === 'all' || m.type === type).map(m => `- ${prefix}${m.command}: ${m.description}`).join('\\n');
+  
+  let formHtml = '';
+  if (type === 'wa') {
+    formHtml = `
+      <div class="card">
+        <div class="card-title">⚙️ Konfigurasi WhatsApp Bot</div>
+        <div class="form-group"><label>Nama Bot</label><input type="text" id="bot-name" value="MyWABot"></div>
+        <div class="form-group"><label>Nomor Owner</label><input type="text" id="bot-owner" value="628123456789"></div>
+        <div class="form-group"><label>Library</label><select id="bot-lib"><option value="baileys">Baileys</option><option value="wwebjs">whatsapp-web.js</option></select></div>
+        <div class="form-group"><label>Pesan Selamat Datang</label><textarea id="bot-welcome">Halo! Gunakan ${prefix}help untuk bantuan.</textarea></div>
+      </div>
+    `;
+  } else {
+    formHtml = `
+      <div class="card">
+        <div class="card-title">⚙️ Konfigurasi Telegram Bot</div>
+        <div class="form-group"><label>Nama Bot</label><input type="text" id="bot-name" value="MyTGBot"></div>
+        <div class="form-group"><label>Bot Token</label><input type="password" id="bot-token" placeholder="Dari @BotFather"></div>
+        <div class="form-group"><label>Pesan /start</label><textarea id="bot-start">Halo! Gunakan ${prefix}help untuk bantuan.\\n\\nPerintah tersedia:\\n${menuList}</textarea></div>
+      </div>
+    `;
+  }
+  document.getElementById('bot-config-area').innerHTML = formHtml;
+  document.getElementById('generate-btn').style.display = 'block';
+  document.getElementById('code-output').style.display = 'none';
+}
+
+function generateBotCode() {
+  if (!selectedBotType) return notify('Pilih tipe bot dulu!', 'error');
+  const name = document.getElementById('bot-name')?.value || 'Bot';
+  const config = getConfig();
+  const prefix = config.prefix;
+  const menus = getMenus();
+  
+  let code = `// Bot: ${name}\n// Prefix: ${prefix}\n// Generated by BotForge\n\n`;
+  code += `const PREFIX = '${prefix}';\n\n`;
+  code += `const commands = {\n`;
+  menus.filter(m => m.type === 'all' || m.type === selectedBotType).forEach(menu => {
+    const cmdCode = menu.code || `return "📌 ${menu.description}";`;
+    code += `  '${menu.command}': () => { ${cmdCode} },\n`;
+  });
+  code += `};\n\n`;
+  code += `// Handle message\nfunction handleCommand(cmd) {\n  if (commands[cmd]) return commands[cmd]();\n  return "Perintah tidak dikenal. Ketik ${PREFIX}help untuk bantuan.";\n}\n\n`;
+  code += `console.log('✅ Bot ${name} siap dengan prefix ${PREFIX}');\nmodule.exports = { handleCommand, commands };`;
+  
+  generatedCode = code;
+  document.getElementById('code-display').textContent = code;
+  document.getElementById('code-output').style.display = 'block';
+  notify('Kode berhasil digenerate!', 'success');
+}
+
+// ============ MY BOTS ============
+function renderMyBots() {
+  const bots = getBots();
+  const wrap = document.getElementById('bots-table-wrap');
+  if (!bots.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">🤖</div><div class="empty-title">Belum ada bot</div><button class="btn btn-primary" onclick="showPage('create')">Buat Bot Baru</button></div>`;
+    return;
+  }
+  wrap.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Nama</th><th>Tipe</th><th>Dibuat</th><th>Aksi</th></tr></thead><tbody>
+    ${bots.map(b => `<tr>
+      <td><strong>${b.name}</strong></td>
+      <td><span class="chip ${b.type === 'wa' ? 'chip-wa' : 'chip-tg'}">${b.type === 'wa' ? 'WhatsApp' : 'Telegram'}</span></td>
+      <td style="color:var(--muted);">${new Date(b.createdAt).toLocaleDateString()}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="deleteBot(${b.id})">Hapus</button></td>
+    </tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function deleteBot(id) {
+  if (confirm('Hapus bot ini?')) {
+    deleteBotById(id);
+    renderMyBots();
+    updateDashboard();
+    notify('Bot dihapus', 'info');
+  }
+}
+
+// ============ ADMIN PANEL ============
+function renderAdminPanel() {
+  renderMenuList();
+  renderUserList();
+  const config = getConfig();
+  document.getElementById('global-prefix').value = config.prefix;
+}
+
+function renderMenuList() {
+  const menus = getMenus();
+  const prefix = getConfig().prefix;
+  const wrap = document.getElementById('admin-menu-list');
+  if (!menus.length) {
+    wrap.innerHTML = `<div class="empty-state">Belum ada menu. Tambahkan perintah!</div>`;
+    return;
+  }
+  wrap.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Perintah</th><th>Deskripsi</th><th>Tipe</th><th>Aksi</th></tr></thead><tbody>
+    ${menus.map(m => `<tr>
+      <td><code>${prefix}${m.command}</code></td>
+      <td>${m.description}</td>
+      <td><span class="chip chip-all">${m.type}</span></td>
+      <td><button class="btn btn-sm btn-danger" onclick="deleteMenu(${m.id})">Hapus</button></td>
+    </tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function renderUserList() {
+  const users = getUsers();
+  const wrap = document.getElementById('admin-user-list');
+  wrap.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Username</th><th>Role</th><th>Bergabung</th><th>Aksi</th></tr></thead><tbody>
+    ${users.map(u => `<tr>
+      <td>${u.username}</td>
+      <td><span class="chip ${u.role === 'admin' ? 'chip-wa' : ''}">${u.role}</span></td>
+      <td style="color:var(--muted);">${new Date(u.createdAt).toLocaleDateString()}</td>
+      <td>${u.role !== 'admin' ? `<button class="btn btn-sm" onclick="makeAdmin(${u.id})">Jadikan Admin</button>` : '-'}</td>
+    </tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function updateGlobalPrefix() {
+  const newPrefix = document.getElementById('global-prefix').value.trim();
+  if (!newPrefix) return notify('Prefix tidak boleh kosong!', 'error');
+  saveConfig({ prefix: newPrefix });
+  notify(`Prefix diubah menjadi "${newPrefix}"`, 'success');
+  renderNavigation();
+}
+
+function showAddMenuModal() {
+  document.getElementById('add-menu-modal').classList.add('open');
+}
+
+function closeMenuModal() {
+  document.getElementById('add-menu-modal').classList.remove('open');
+  document.getElementById('menu-cmd').value = '';
+  document.getElementById('menu-desc').value = '';
+  document.getElementById('menu-code').value = '';
+}
+
+function addNewMenu() {
+  const command = document.getElementById('menu-cmd').value.trim().toLowerCase();
+  const description = document.getElementById('menu-desc').value.trim();
+  const type = document.getElementById('menu-type').value;
+  const code = document.getElementById('menu-code').value.trim() || `return "📌 ${description}";`;
+  
+  if (!command || !description) return notify('Isi command dan deskripsi!', 'error');
+  
+  const menus = getMenus();
+  if (menus.find(m => m.command === command)) return notify('Perintah sudah ada!', 'error');
+  
+  const newMenu = {
+    id: Date.now(),
+    command,
+    description,
+    type,
+    code
+  };
+  menus.push(newMenu);
+  saveMenus(menus);
+  closeMenuModal();
+  renderMenuList();
+  renderNavigation();
+  notify(`Perintah ${command} berhasil ditambahkan!`, 'success');
+}
+
+function deleteMenu(id) {
+  if (confirm('Hapus perintah ini?')) {
+    let menus = getMenus();
+    menus = menus.filter(m => m.id !== id);
+    saveMenus(menus);
+    renderMenuList();
+    renderNavigation();
+    notify('Perintah dihapus', 'info');
+  }
+}
+
+function makeAdmin(userId) {
+  let users = getUsers();
+  const user = users.find(u => u.id === userId);
+  if (user && user.role !== 'admin') {
+    user.role = 'admin';
+    saveUsers(users);
+    renderUserList();
+    if (currentUser?.id === userId) {
+      currentUser.role = 'admin';
+      sessionStorage.setItem('botforge_user', JSON.stringify({ id: currentUser.id, username: currentUser.username, role: 'admin' }));
+      renderNavigation();
+    }
+    notify(`${user.username} sekarang menjadi admin!`, 'success');
+  }
+}
+
+// ============ PTERODACTYL ============
+let pteroConnected = false;
+let pteroServers = [];
+
+async function connectPterodactyl() {
+  const url = document.getElementById('ptero-url').value.trim();
+  const key = document.getElementById('ptero-key').value.trim();
+  if (!url || !key) return notify('Isi URL dan API Key!', 'error');
+  
+  try {
+    const res = await fetch(url + '/api/client/account', {
+      headers: { 'Authorization': 'Bearer ' + key, 'Accept': 'application/json' }
+    });
+    if (!res.ok) throw new Error('Gagal konek');
+    const serversRes = await fetch(url + '/api/client', {
+      headers: { 'Authorization': 'Bearer ' + key }
+    });
+    const serversData = await serversRes.json();
+    pteroConnected = true;
+    pteroServers = serversData.data || [];
+    document.getElementById('status-dot').classList.add('connected');
+    document.getElementById('status-text').textContent = 'Panel terhubung ✓';
+    document.getElementById('ptero-servers').style.display = 'block';
+    document.getElementById('server-list').innerHTML = `<div class="server-list">${pteroServers.map(s => `<div class="server-item" style="padding:12px;background:var(--bg3);margin-bottom:8px;border-radius:8px;">🖥 ${s.attributes.name}</div>`).join('')}</div>`;
+    notify('Terhubung ke Pterodactyl!', 'success');
+  } catch(e) {
+    notify('Gagal: ' + e.message, 'error');
+  }
+}
+
+// ============ HELPERS ============
+function notify(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `notif ${type}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+function initApp() {
+  const session = sessionStorage.getItem('botforge_user');
+  if (session) {
+    const userData = JSON.parse(session);
+    currentUser = userData;
+    document.getElementById('auth-overlay').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    document.getElementById('user-name-display').innerHTML = `${userData.username} <span class="user-role ${userData.role === 'admin' ? 'admin' : ''}">${userData.role === 'admin' ? '👑 Admin' : '👤 User'}</span>`;
+    renderNavigation();
+    updateDashboard();
+  } else {
+    document.getElementById('auth-overlay').style.display = 'flex';
+    document.getElementById('app').style.display = 'none';
+  }
+}
+
+// ============ START ============
+initDatabase();
+initApp();
+</script>
+</body>
+</html>
